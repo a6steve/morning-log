@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Morning Log">
+<meta name="theme-color" content="#FCF8F4">
+<title>Morning Log</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23E8923B'/><path d='M5 20 Q10 19 13 14 T21 11 T27 16' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/></svg>">
+<style>
+  :root{
+    --paper:#FCF8F4; --surface:#FFFFFF; --ink:#2A2531; --muted:#8A8194;
+    --line:#ECE4DA; --honey:#E8923B; --honey-deep:#C9742A; --green:#57A773;
+    --shadow:0 1px 2px rgba(42,37,49,.04), 0 8px 24px rgba(42,37,49,.06);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.4;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    max-width:480px; margin:0 auto; min-height:100vh;
+  }
+  .wrap{padding:22px 20px 40px;}
+
+  /* ---- header / signature ---- */
+  header{margin:8px 0 22px;}
+  .eyebrow{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600;}
+  h1{font-size:30px; font-weight:800; letter-spacing:-.02em; margin:2px 0 0;}
+  .date{font-size:14px; color:var(--muted); font-weight:600; margin-top:2px;}
+  .trace{display:block; width:100%; height:42px; margin:14px 0 0;}
+  .trace path.line{
+    stroke-dasharray:300; stroke-dashoffset:300;
+    animation:draw 1.4s cubic-bezier(.65,.05,.3,1) forwards;
+  }
+  @keyframes draw{to{stroke-dashoffset:0;}}
+  @media (prefers-reduced-motion:reduce){ .trace path.line{animation:none; stroke-dashoffset:0;} }
+
+  /* ---- input card ---- */
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:20px;
+    padding:18px; box-shadow:var(--shadow); margin-bottom:18px;
+  }
+  label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:0 0 8px;}
+  .card-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .card-top label{margin:0;}
+  .mic{
+    display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line);
+    background:var(--surface); color:var(--honey-deep); border-radius:99px;
+    padding:6px 12px 6px 10px; font-size:13px; font-weight:800; transition:background .2s, color .2s, border-color .2s;
+  }
+  .mic svg{width:16px; height:16px;}
+  .mic:active{background:#FBF1E6;}
+  .mic.listening{background:var(--honey); border-color:var(--honey); color:#fff;}
+  .mic.listening svg{animation:pulse 1s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1; transform:scale(1);}50%{opacity:.55; transform:scale(.88);}}
+  @media (prefers-reduced-motion:reduce){ .mic.listening svg{animation:none;} }
+  .food{
+    width:100%; border:none; background:transparent; resize:none;
+    font:inherit; font-size:18px; font-weight:600; color:var(--ink); padding:0;
+  }
+  .food::placeholder{color:#C3BAC9; font-weight:500;}
+  .food:focus{outline:none;}
+  .timerow{display:flex; align-items:center; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid var(--line);}
+  .timerow svg{width:16px; height:16px; color:var(--muted); flex:none;}
+  .timerow .lab{font-size:13px; color:var(--muted); font-weight:600;}
+  .time{
+    font:inherit; font-size:15px; font-weight:700; color:var(--honey-deep);
+    border:none; background:#FBF1E6; border-radius:8px; padding:4px 8px;
+  }
+  .time:focus{outline:2px solid var(--honey);}
+  button{font-family:inherit; cursor:pointer;}
+  .log-btn{
+    width:100%; margin-top:16px; border:none; border-radius:14px;
+    background:var(--honey); color:#fff; font-size:17px; font-weight:800;
+    padding:15px; letter-spacing:-.01em; transition:transform .08s, background .2s;
+  }
+  .log-btn:active{transform:scale(.985); background:var(--honey-deep);}
+  .log-btn:disabled{background:#E7DDD2; color:#B6AAB9; cursor:default;}
+
+  /* ---- entries ---- */
+  .section-head{display:flex; align-items:baseline; justify-content:space-between; margin:6px 4px 10px;}
+  .section-head h2{font-size:15px; font-weight:800; margin:0; letter-spacing:-.01em;}
+  .count{font-size:13px; color:var(--muted); font-weight:600;}
+  .daygroup{margin-bottom:16px;}
+  .dayhead{font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:0 4px 8px;}
+  .entry{
+    display:flex; align-items:center; gap:12px; background:var(--surface);
+    border:1px solid var(--line); border-radius:14px; padding:13px 14px; margin-bottom:8px;
+  }
+  .etime{font-size:13px; font-weight:800; color:var(--honey-deep); background:#FBF1E6; border-radius:7px; padding:3px 7px; flex:none; min-width:62px; text-align:center;}
+  .efood{flex:1; font-size:15px; font-weight:600; word-break:break-word;}
+  .del{border:none; background:none; color:#C9BFD0; font-size:20px; line-height:1; padding:4px 2px; flex:none;}
+  .del:active{color:var(--honey-deep);}
+  .empty{text-align:center; color:var(--muted); padding:28px 16px; font-size:15px; font-weight:500;}
+  .empty .sun{font-size:26px; display:block; margin-bottom:6px;}
+
+  /* ---- export ---- */
+  .tools{display:flex; gap:10px; margin-top:18px;}
+  .tool{
+    flex:1; border:1px solid var(--line); background:var(--surface); color:var(--ink);
+    border-radius:13px; padding:12px; font-size:14px; font-weight:700;
+  }
+  .tool:active{background:#FBF7F2;}
+  dialog{
+    border:none; border-radius:20px; padding:0; max-width:440px; width:92%;
+    box-shadow:0 20px 60px rgba(42,37,49,.25); background:var(--surface);
+  }
+  dialog::backdrop{background:rgba(42,37,49,.35); backdrop-filter:blur(2px);}
+  .dlg{padding:20px;}
+  .dlg h3{margin:0 0 4px; font-size:18px; font-weight:800;}
+  .dlg p{margin:0 0 12px; font-size:13px; color:var(--muted); font-weight:500;}
+  .export-text{
+    width:100%; height:180px; border:1px solid var(--line); border-radius:12px;
+    padding:12px; font-family:ui-monospace,Menlo,monospace; font-size:12.5px;
+    color:var(--ink); background:#FBF7F2; resize:none; line-height:1.6;
+  }
+  .dlg-actions{display:flex; gap:10px; margin-top:14px;}
+  .copy-btn{flex:1; border:none; background:var(--honey); color:#fff; border-radius:12px; padding:13px; font-size:15px; font-weight:800;}
+  .copy-btn:active{background:var(--honey-deep);}
+  .close-btn{border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:13px 18px; font-size:15px; font-weight:700; color:var(--ink);}
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; padding:11px 18px; border-radius:99px; font-size:14px; font-weight:700;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:10;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">n-of-1 · glucose</div>
+    <h1>Morning Log</h1>
+    <div class="date" id="todayDate"></div>
+    <svg class="trace" viewBox="0 0 300 42" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#57A773"/>
+          <stop offset="1" stop-color="#E8923B"/>
+        </linearGradient>
+      </defs>
+      <path class="line" d="M0 30 C20 30 28 31 40 29 S70 24 90 17 S118 8 140 12 S172 26 196 24 S232 18 256 22 S288 28 300 27"
+            fill="none" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>
+  </header>
+
+  <div class="card">
+    <div class="card-top">
+      <label for="food">What'd you eat?</label>
+      <button id="micBtn" class="mic" type="button" aria-label="Dictate breakfast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke-linecap="round"/></svg>
+        <span class="mic-label">Speak</span>
+      </button>
+    </div>
+    <textarea id="food" class="food" rows="2" placeholder="oatmeal, blueberries, espresso…" autocomplete="off"></textarea>
+    <div class="timerow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+      <span class="lab">Logged at</span>
+      <input id="time" class="time" type="time">
+    </div>
+    <button id="logBtn" class="log-btn">Log breakfast</button>
+  </div>
+
+  <div class="section-head">
+    <h2>Entries</h2>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="list"></div>
+
+  <div class="tools">
+    <button class="tool" id="exportBtn">Export for analysis</button>
+    <button class="tool" id="clearBtn">Clear all</button>
+  </div>
+</div>
+
+<dialog id="exportDlg">
+  <div class="dlg">
+    <h3>Export</h3>
+    <p>Paste this into <strong>meal_log.txt</strong>, then run the merge script against your Clarity CSV.</p>
+    <textarea id="exportText" class="export-text" readonly></textarea>
+    <div class="dlg-actions">
+      <button class="copy-btn" id="copyBtn">Copy to clipboard</button>
+      <button class="close-btn" id="closeBtn">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // storage: localStorage when hosted (Safari / GitHub Pages), in-memory fallback otherwise
+  const store = (() => {
+    let mem = {}, ok = false;
+    try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); ok = true; } catch(e){}
+    return {
+      get k(){ return ok; },
+      read(){ try { return JSON.parse((ok?localStorage.getItem('meals'):mem.meals) || '[]'); } catch(e){ return []; } },
+      write(v){ const s=JSON.stringify(v); try{ ok?localStorage.setItem('meals',s):(mem.meals=s);}catch(e){mem.meals=s;} }
+    };
+  })();
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2,'0');
+  const WD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  let meals = store.read();
+
+  function nowTime(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function todayISO(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+
+  function setHeader(){
+    const d=new Date();
+    $('todayDate').textContent = WD[d.getDay()]+', '+MO[d.getMonth()]+' '+d.getDate();
+  }
+  function resetInput(){ $('food').value=''; $('time').value=nowTime(); }
+
+  function prettyDay(iso){
+    const [y,m,dd]=iso.split('-').map(Number);
+    const d=new Date(y,m-1,dd), t=todayISO();
+    if(iso===t) return 'Today';
+    const yd=new Date(); yd.setDate(yd.getDate()-1);
+    const ydISO=yd.getFullYear()+'-'+pad(yd.getMonth()+1)+'-'+pad(yd.getDate());
+    if(iso===ydISO) return 'Yesterday';
+    return WD[d.getDay()].slice(0,3)+', '+MO[m-1]+' '+dd;
+  }
+  function pretty12(t){
+    let [h,mn]=t.split(':').map(Number); const ap=h<12?'AM':'PM'; h=h%12||12;
+    return h+':'+pad(mn)+' '+ap;
+  }
+
+  function render(){
+    const list=$('list');
+    $('count').textContent = meals.length ? meals.length+(meals.length===1?' meal':' meals') : '';
+    if(!meals.length){
+      list.innerHTML='<div class="empty"><span class="sun">☼</span>No entries yet. Log your first breakfast above.</div>';
+      return;
+    }
+    const sorted=[...meals].sort((a,b)=> (b.date+b.time).localeCompare(a.date+a.time));
+    const groups={};
+    sorted.forEach(m=>{ (groups[m.date]=groups[m.date]||[]).push(m); });
+    list.innerHTML = Object.keys(groups).sort().reverse().map(date=>{
+      const rows=groups[date].map(m=>`
+        <div class="entry">
+          <span class="etime">${pretty12(m.time)}</span>
+          <span class="efood">${esc(m.food)}</span>
+          <button class="del" data-id="${m.id}" aria-label="Delete entry">×</button>
+        </div>`).join('');
+      return `<div class="daygroup"><div class="dayhead">${prettyDay(date)}</div>${rows}</div>`;
+    }).join('');
+  }
+  function esc(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function add(){
+    const food=$('food').value.trim();
+    if(!food){ $('food').focus(); return; }
+    meals.push({ id:Date.now()+''+Math.random().toString(36).slice(2,6), date:todayISO(), time:$('time').value||nowTime(), food });
+    store.write(meals); render(); resetInput(); $('food').blur(); toast('Logged ✓');
+  }
+
+  function toast(msg){
+    const t=$('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1600);
+  }
+
+  function buildExport(){
+    return [...meals].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+      .map(m=>`${m.date} ${m.time} | ${m.food}`).join('\n');
+  }
+
+  // ---- voice dictation (Web Speech API; falls back to keyboard mic) ----
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = $('micBtn');
+  let rec = null, listening = false, base = '';
+
+  function stopMicUI(){ listening=false; micBtn.classList.remove('listening'); micBtn.querySelector('.mic-label').textContent='Speak'; }
+
+  function toggleVoice(){
+    if(!SR){ $('food').focus(); toast('Tap the mic on your keyboard to dictate'); return; }
+    if(listening){ try{ rec.stop(); }catch(e){} return; }
+    rec = new SR();
+    rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false;
+    base = $('food').value.trim();
+    rec.onstart = ()=>{ listening=true; micBtn.classList.add('listening'); micBtn.querySelector('.mic-label').textContent='Listening'; };
+    rec.onresult = e=>{
+      let txt='';
+      for(let i=0;i<e.results.length;i++) txt += e.results[i][0].transcript;
+      $('food').value = (base ? base+' ' : '') + txt;
+    };
+    rec.onerror = ev=>{ stopMicUI(); if(ev.error==='not-allowed') toast('Allow mic access in Settings'); };
+    rec.onend = ()=>{ stopMicUI(); $('food').focus(); };
+    try{ rec.start(); }catch(e){ stopMicUI(); $('food').focus(); }
+  }
+  micBtn.addEventListener('click', toggleVoice);
+
+  // events
+  $('logBtn').addEventListener('click', add);
+  $('food').addEventListener('keydown', e=>{ if((e.metaKey||e.ctrlKey)&&e.key==='Enter') add(); });
+  $('list').addEventListener('click', e=>{
+    const b=e.target.closest('.del'); if(!b) return;
+    meals=meals.filter(m=>m.id!==b.dataset.id); store.write(meals); render();
+  });
+  $('exportBtn').addEventListener('click', ()=>{
+    if(!meals.length){ toast('Nothing to export yet'); return; }
+    $('exportText').value=buildExport(); $('exportDlg').showModal();
+  });
+  $('closeBtn').addEventListener('click', ()=>$('exportDlg').close());
+  $('copyBtn').addEventListener('click', async ()=>{
+    const txt=$('exportText').value;
+    try{ await navigator.clipboard.writeText(txt); }
+    catch(e){ $('exportText').select(); document.execCommand('copy'); }
+    toast('Copied ✓');
+  });
+  $('clearBtn').addEventListener('click', ()=>{
+    if(!meals.length) return;
+    if(confirm('Delete all '+meals.length+' entries? This cannot be undone.')){
+      meals=[]; store.write(meals); render(); toast('Cleared');
+    }
+  });
+
+  // init
+  setHeader(); resetInput(); render();
+  if(!store.k){ toast('Preview mode — host it to save entries'); }
+</script>
+</body>
+</html>
